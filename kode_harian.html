@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kode harian fitur edit</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0e1218; color: #e8ecf2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(92vw, 420px); padding: 28px 22px; text-align: center; background: #151a22; border: 1px solid #2a303c; border-radius: 18px; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  p { margin: 6px 0; color: #b6bfcc; font-size: 15px; line-height: 1.45; }
+  #kode { margin: 18px 0 14px; font-size: 46px; font-weight: 700; letter-spacing: 8px; color: #fff; font-variant-numeric: tabular-nums; }
+  button { width: 100%; padding: 13px; font-size: 16px; font-weight: 600; color: #fff; background: #1e96ff; border: 0; border-radius: 12px; }
+  #ket { min-height: 20px; margin-top: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kode harian fitur edit</h1>
+  <p>Salin kode ini, lalu kembali ke game.</p>
+  <div id="kode">------</div>
+  <button id="salin" type="button">Salin kode</button>
+  <p id="ket"></p>
+  <p>Berlaku sampai ganti hari (WIB). Terima kasih sudah mendukung.</p>
+</main>
+<script>
+(function () {
+  var R = "284778f746e61d3b";
+  function kode(hari) {
+    var s = R + "|" + hari, h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h >>>= 0;
+    return ("000000" + (h % 1000000)).slice(-6);
+  }
+  var k = kode(Math.floor((Date.now() / 1000 + 25200) / 86400));
+  document.getElementById("kode").textContent = k;
+  document.getElementById("salin").addEventListener("click", function () {
+    var ket = document.getElementById("ket");
+    function gagal() { ket.textContent = "Tidak bisa menyalin otomatis. Ketik saja kodenya."; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(k).then(function () { ket.textContent = "Kode tersalin. Kembali ke game, lalu ketuk lagi fitur edit yang tadi."; }, gagal);
+      else gagal();
+    } catch (e) { gagal(); }
+  });
+})();
+</script>
+</body>
+</html>
