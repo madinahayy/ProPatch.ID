@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kode harian fitur edit</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0e1218; color: #e8ecf2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(92vw, 420px); padding: 28px 22px; text-align: center; background: #151a22; border: 1px solid #2a303c; border-radius: 18px; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  p { margin: 6px 0; color: #b6bfcc; font-size: 15px; line-height: 1.45; }
+  #kode { margin: 18px 0 14px; font-size: 46px; font-weight: 700; letter-spacing: 8px; color: #fff; font-variant-numeric: tabular-nums; }
+  button { width: 100%; padding: 13px; margin-top: 10px; font-size: 16px; font-weight: 600; color: #fff; background: #1e96ff; border: 0; border-radius: 12px; }
+  button.dua { color: #1e96ff; background: #0c0f14; border: 1px solid #2a303c; }
+  input { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 12px; font-size: 24px; font-weight: 700; letter-spacing: 6px; text-align: center; text-transform: uppercase; color: #fff; background: #1f2a3d; border: 1px solid #60a5fa; border-radius: 12px; }
+  .ket { min-height: 20px; margin-top: 10px; font-size: 14px; }
+  #asal { font-size: 12px; color: #6b7686; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kode harian fitur edit</h1>
+  <div id="minta" hidden>
+    <p>Masukkan ID perangkat yang tampil di jendela kode pada mod. ID itu sudah disalin saat kamu menekan Ambil kode.</p>
+    <input id="idku" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDEF" aria-label="ID perangkat">
+    <button id="tempel" type="button" class="dua">Tempel ID</button>
+    <button id="lanjut" type="button">Tampilkan kode</button>
+    <p id="ket1" class="ket"></p>
+  </div>
+  <div id="isi" hidden>
+    <p>Kode untuk ID <b id="idtampil"></b>. Tekan Buka game, lalu ketuk lagi fitur edit yang tadi.</p>
+    <div id="kode">------</div>
+    <button id="buka" type="button">Buka game</button>
+    <button id="salin" type="button" class="dua">Salin kode</button>
+    <p id="ket2" class="ket"></p>
+    <p>Hanya berlaku di HP dengan ID itu, sampai ganti hari (WIB). Terima kasih sudah mendukung.</p>
+  </div>
+  <div id="tolak" hidden>
+    <p>Halaman ini dibuka langsung, jadi kodenya tidak ditampilkan.</p>
+    <p>Buka fitur edit di mod, lalu tekan <b>Ambil kode</b> dan ikuti halamannya sampai selesai.</p>
+    <p id="asal"></p>
+  </div>
+</main>
+<script>
+(function () {
+  function el(i) { return document.getElementById(i); }
+  /* Kode hanya tampil kalau pengunjung datang dari halaman Safelinku. Tambahkan nama situs lain di sini bila perlu. */
+  var ASAL = ["safelinku", "sfl.gl"];
+  var dari = "";
+  try { dari = (document.referrer || "").toLowerCase(); } catch (e) {}
+  var boleh = false;
+  try { if (sessionStorage.getItem("sn_lewat") === "1") boleh = true; } catch (e) {}
+  for (var a = 0; a < ASAL.length; a++) if (dari.indexOf(ASAL[a]) >= 0) boleh = true;
+  if (!boleh) {
+    el("tolak").hidden = false;
+    var host = dari.replace(/^https?:\/\//, "").split("/")[0];
+    el("asal").textContent = "Asal kunjungan: " + (host || "tidak ada");
+    return;
+  }
+  try { sessionStorage.setItem("sn_lewat", "1"); } catch (e) {}
+  var R = "284778f746e61d3b";
+  function rapi(s) { s = String(s || "").toUpperCase().replace(/[^A-Z]/g, ""); return /^[ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/.test(s) ? s : ""; }
+  function kode(hari, id) {
+    var s = R + "|" + hari + "|" + id, h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h >>>= 0;
+    return ("000000" + (h % 1000000)).slice(-6);
+  }
+  var k = "";
+  function salin(ket, berhasil) {
+    function gagal() { ket.textContent = "Tidak bisa menyalin otomatis. Ketik saja kodenya di game."; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(k).then(function () { ket.textContent = berhasil; }, gagal);
+      else gagal();
+    } catch (e) { gagal(); }
+  }
+  function tampil(id) {
+    k = kode(Math.floor((Date.now() / 1000 + 25200) / 86400), id);
+    el("minta").hidden = true; el("isi").hidden = false;
+    el("idtampil").textContent = id; el("kode").textContent = k;
+  }
+  el("salin").addEventListener("click", function () { salin(el("ket2"), "Kode tersalin. Kembali ke game, lalu ketuk lagi fitur edit yang tadi."); });
+  el("buka").addEventListener("click", function () {
+    salin(el("ket2"), "Kode tersalin. Kalau game tidak terbuka sendiri, kembali ke game secara manual.");
+    setTimeout(function () { window.location.href = "stadionmod://kode?k=" + k; }, 250);
+  });
+  el("tempel").addEventListener("click", function () {
+    function gagal() { el("ket1").textContent = "Tidak bisa menempel otomatis. Ketik 6 huruf ID-nya."; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { var id = rapi(t); if (id) { el("idku").value = id; el("ket1").textContent = ""; } else el("ket1").textContent = "Yang disalin bukan ID perangkat. Ketik 6 huruf ID-nya."; }, gagal);
+      else gagal();
+    } catch (e) { gagal(); }
+  });
+  el("lanjut").addEventListener("click", function () {
+    var id = rapi(el("idku").value);
+    if (!id) { el("ket1").textContent = "ID harus 6 huruf seperti yang tampil di mod."; return; }
+    tampil(id);
+  });
+  var awal = "";
+  try { var m = /[?&#]id=([A-Za-z]{6})/.exec(window.location.search + window.location.hash); if (m) awal = rapi(m[1]); } catch (e) {}
+  if (awal) tampil(awal); else el("minta").hidden = false;
+})();
+</script>
+</body>
+</html>
